@@ -10,7 +10,7 @@ application {
 }
 
 dependencies {
-    api(project(":core"))
+    api(project(":protocol"))
     implementation(libs.logback)
     implementation(libs.ktor.serverCore)
     implementation(libs.ktor.serverNetty)

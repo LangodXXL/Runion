@@ -1,6 +1,8 @@
 rootProject.name = "Runion"
 
 pluginManagement {
+    includeBuild("build-logic")
+
     repositories {
         google {
             mavenContent {
@@ -29,5 +31,5 @@ dependencyResolutionManagement {
 
 include(":app:androidApp")
 include(":app:shared")
-include(":core")
+include(":protocol")
 include(":server")
