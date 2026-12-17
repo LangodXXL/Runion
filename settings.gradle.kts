@@ -34,3 +34,5 @@ include(":app:shared")
 include(":protocol")
 include(":server")
 include(":app:core:crypto")
+
+include(":app:core:network")

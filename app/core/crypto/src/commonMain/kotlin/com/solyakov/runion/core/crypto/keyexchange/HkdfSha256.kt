@@ -87,7 +87,7 @@ private object Sha256 {
 }
 
 internal object HkdfSha256 {
-    private fun hmac(key: ByteArray, value: ByteArray): ByteArray {
+    internal fun hmac(key: ByteArray, value: ByteArray): ByteArray {
         val normalized = if (key.size > 64) Sha256.digest(key) else key
         val padded = normalized.copyOf(64)
         val outer = ByteArray(64) { (padded[it].toInt() xor 0x5C).toByte() }
@@ -101,3 +101,5 @@ internal object HkdfSha256 {
         return hmac(prk, context + 1.toByte()).copyOf(length)
     }
 }
+
+fun authenticateBytes(key: ByteArray, bytes: ByteArray): ByteArray = HkdfSha256.hmac(key, bytes)
