@@ -51,6 +51,8 @@ kotlin {
 
         getByName("androidDeviceTest").dependencies {
             implementation(libs.androidx.testRunner)
+            implementation(libs.ktor.clientOkhttp)
+            implementation(libs.kotlinx.coroutinesCore)
         }
     }
 }
