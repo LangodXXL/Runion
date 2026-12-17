@@ -14,6 +14,7 @@ import io.ktor.server.plugins.statuspages.*
 import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
+import com.solyakov.runion.feature.chat.MessageBroker
 import com.solyakov.runion.feature.chat.Rooms
 import com.solyakov.runion.feature.chat.roomRoutes
 import io.ktor.server.websocket.WebSockets
@@ -23,7 +24,9 @@ internal fun Application.configureRouting(database: Database) {
     val accounts = Accounts(database)
     val contacts = Contacts(database)
     val rooms = Rooms()
-    install(WebSockets) { maxFrameSize = 4096 }
+    val broker = MessageBroker { requireNotNull(System.getenv("RABBITMQ_URL")) { "Missing RABBITMQ_URL" } }
+    monitor.subscribe(ApplicationStopped) { broker.close() }
+    install(WebSockets) { maxFrameSize = 128 * 1024 }
     install(StatusPages) {
         exception<ApiException> { call, error -> call.respond(error.status, ApiError(error.message.orEmpty())) }
         exception<BadRequestException> { call, _ -> call.respond(HttpStatusCode.BadRequest, ApiError("Invalid request")) }
@@ -35,7 +38,7 @@ internal fun Application.configureRouting(database: Database) {
 
     routing {
         healthRoutes()
-        roomRoutes(accounts, contacts, rooms)
+        roomRoutes(accounts, contacts, rooms, broker)
         post("/auth/register") { call.respond(HttpStatusCode.Created, accounts.register(call.receive<Credentials>())) }
         post("/auth/login") { call.respond(accounts.login(call.receive<Credentials>())) }
         get("/users") {

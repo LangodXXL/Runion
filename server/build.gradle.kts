@@ -14,6 +14,7 @@ dependencies {
     runtimeOnly(libs.postgresql)
     implementation(libs.ktor.serverWebsockets)
     implementation(libs.ktor.serverStatusPages)
+    implementation(libs.rabbitmq)
     implementation(libs.logback)
     implementation(libs.ktor.serverCore)
     implementation(libs.ktor.serverNetty)

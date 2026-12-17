@@ -17,6 +17,7 @@ logback = "1.6.8"
 material3 = "1.13.0"
 
 [libraries]
+rabbitmq = { module = "com.rabbitmq:amqp-client", version = "5.27.1" }
 ktor-serverWebsockets = { module = "io.ktor:ktor-server-websockets-jvm", version.ref = "ktor" }
 postgresql = { module = "org.postgresql:postgresql", version.ref = "postgresql" }
 ktor-serverStatusPages = { module = "io.ktor:ktor-server-status-pages-jvm", version.ref = "ktor" }

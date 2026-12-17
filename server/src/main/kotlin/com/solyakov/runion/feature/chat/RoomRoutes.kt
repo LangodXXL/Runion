@@ -17,7 +17,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import java.util.Base64
 
-internal fun Route.roomRoutes(accounts: Accounts, contacts: Contacts, rooms: Rooms) {
+internal fun Route.roomRoutes(accounts: Accounts, contacts: Contacts, rooms: Rooms, broker: MessageBroker) {
     suspend fun ApplicationCall.owner() = accounts.authenticate(request.headers[HttpHeaders.Authorization])
     route("/rooms") {
         get { call.respond(rooms.list(call.owner())) }
@@ -27,10 +27,20 @@ internal fun Route.roomRoutes(accounts: Accounts, contacts: Contacts, rooms: Roo
             if (contacts.list(owner).none { it.id == request.contactId }) {
                 throw ApiException(HttpStatusCode.Forbidden, "Room requires an accepted contact")
             }
-            call.respond(HttpStatusCode.Created, rooms.create(owner, request))
+            val room = rooms.create(owner, request)
+            try {
+                broker.create(room)
+            } catch (error: Exception) {
+                rooms.close(room.id, owner)
+                throw error
+            }
+            call.respond(HttpStatusCode.Created, room)
         }
         delete("/{id}") {
-            rooms.close(call.parameters["id"].orEmpty(), call.owner())
+            val owner = call.owner()
+            val room = rooms.get(call.parameters["id"].orEmpty(), owner)
+            rooms.close(room.id, owner)
+            broker.delete(room)
             call.respond(HttpStatusCode.NoContent)
         }
         webSocket("/{id}/connect") {
@@ -44,6 +54,10 @@ internal fun Route.roomRoutes(accounts: Accounts, contacts: Contacts, rooms: Roo
                 }
                 val state = rooms.join(id, owner, key)
                 try {
+                    broker.open(rooms.get(id, owner), owner).use { delivery ->
+                    val messages = launch {
+                        for (packet in delivery.deliveries) send(Frame.Binary(true, packet))
+                    }
                     val updates = launch {
                         state.first { snapshot ->
                             send(Frame.Text(Json.encodeToString(snapshot)))
@@ -53,11 +67,25 @@ internal fun Route.roomRoutes(accounts: Accounts, contacts: Contacts, rooms: Roo
                     }
                     try {
                         for (frame in incoming) {
-                            close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, "Unexpected frame"))
-                            break
+                            when (frame) {
+                                is Frame.Binary -> {
+                                    val bytes = frame.readBytes()
+                                    require(bytes.size in 1..120 * 1024)
+                                    delivery.publish(bytes)
+                                    send(Frame.Text("published"))
+                                }
+                                is Frame.Text -> {
+                                    val ack = frame.readText()
+                                    require(ack.startsWith("ack "))
+                                    delivery.acknowledge(ack.substring(4).toLong())
+                                }
+                                else -> Unit
+                            }
                         }
                     } finally {
                         updates.cancel()
+                        messages.cancel()
+                    }
                     }
                 } finally {
                     rooms.leave(id, owner)

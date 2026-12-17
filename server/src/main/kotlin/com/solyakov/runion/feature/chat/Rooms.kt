@@ -46,6 +46,9 @@ internal class Rooms {
         entries.remove(id)
     }
 
+    @Synchronized
+    fun get(id: String, owner: Long): Room = entry(id, owner).room
+
     private fun entry(id: String, owner: Long) = entries[id]?.takeIf { it.room.includes(owner) }
         ?: throw ApiException(HttpStatusCode.NotFound, "Room not found")
 
