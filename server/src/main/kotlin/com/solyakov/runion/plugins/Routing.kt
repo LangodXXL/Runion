@@ -14,11 +14,16 @@ import io.ktor.server.plugins.statuspages.*
 import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
+import com.solyakov.runion.feature.chat.Rooms
+import com.solyakov.runion.feature.chat.roomRoutes
+import io.ktor.server.websocket.WebSockets
 import java.sql.SQLException
 
 internal fun Application.configureRouting(database: Database) {
     val accounts = Accounts(database)
     val contacts = Contacts(database)
+    val rooms = Rooms()
+    install(WebSockets) { maxFrameSize = 4096 }
     install(StatusPages) {
         exception<ApiException> { call, error -> call.respond(error.status, ApiError(error.message.orEmpty())) }
         exception<BadRequestException> { call, _ -> call.respond(HttpStatusCode.BadRequest, ApiError("Invalid request")) }
@@ -30,6 +35,7 @@ internal fun Application.configureRouting(database: Database) {
 
     routing {
         healthRoutes()
+        roomRoutes(accounts, contacts, rooms)
         post("/auth/register") { call.respond(HttpStatusCode.Created, accounts.register(call.receive<Credentials>())) }
         post("/auth/login") { call.respond(accounts.login(call.receive<Credentials>())) }
         get("/users") {
