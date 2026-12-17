@@ -10,10 +10,14 @@ application {
 }
 
 dependencies {
-    api(project(":protocol"))
+    implementation(project(":protocol"))
+    runtimeOnly(libs.postgresql)
+    implementation(libs.ktor.serverStatusPages)
     implementation(libs.logback)
     implementation(libs.ktor.serverCore)
     implementation(libs.ktor.serverNetty)
     testImplementation(libs.ktor.serverTestHost)
     testImplementation(libs.kotlin.testJunit)
+    implementation(libs.ktor.serverContentNegotiation)
+    implementation(libs.ktor.serializationJson)
 }
