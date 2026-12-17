@@ -46,6 +46,7 @@ kotlin {
             implementation(project(":app:core:network"))
             implementation(project(":app:core:designsystem"))
             implementation(libs.koin.composeViewmodel)
+            implementation(libs.filekit.dialogsCompose)
         }
 
         getByName("androidDeviceTest").dependencies {

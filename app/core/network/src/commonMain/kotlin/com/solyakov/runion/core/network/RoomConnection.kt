@@ -34,6 +34,8 @@ class RoomConnection internal constructor(
     private val peer = if (owner == room.creatorId) room.contactId else room.creatorId
     private val peerReady = MutableStateFlow(false)
     val ready = peerReady.asStateFlow()
+    private val receiving = MutableStateFlow<Float?>(null)
+    val receiveProgress = receiving.asStateFlow()
     private val publication = Channel<Unit>(1)
     private val sendLock = Mutex()
     private val mode = CipherMode.valueOf(room.options.mode.name)
@@ -92,6 +94,7 @@ class RoomConnection internal constructor(
             require(part.index in 0 until part.count && part.name.length <= 255)
             require(part.name.isNotEmpty() || part.count == 1)
             history.add(owner, room.id, part, false)
+            receiving.value = if (part.index + 1 == part.count) null else (part.index + 1f) / part.count
         }
         socket.send(Frame.Text("ack $tag"))
     }
