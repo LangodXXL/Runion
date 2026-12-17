@@ -33,6 +33,6 @@ include(":app:androidApp")
 include(":app:shared")
 include(":protocol")
 include(":server")
-include(":app:core:crypto")
-
+include(":app:core:designsystem")
 include(":app:core:network")
+include(":app:core:crypto")
